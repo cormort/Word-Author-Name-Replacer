@@ -1,206 +1,515 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word Author Name Replacer (Optimized)</title>
+    <title>Word Author Name Replacer</title>
     <style>
-        * { box-sizing: border-box; }
-        body { 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
-            line-height: 1.6; 
-            margin: 0; 
-            padding: 20px; 
-            background-color: #f4f7f9; 
-            color: #333; 
+        :root {
+            --bg-page: #f3f6f9;
+            --bg-card: #ffffff;
+            --bg-subtle: #f8fafc;
+            --bg-hover: #f1f5f9;
+            --border-color: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --success-bg: #ecfdf5;
+            --success-text: #065f46;
+            --success-border: #a7f3d0;
+            --error-bg: #fef2f2;
+            --error-text: #991b1b;
+            --error-border: #fecaca;
+            --info-bg: #eff6ff;
+            --info-text: #1e40af;
+            --info-border: #bfdbfe;
+            --warning-bg: #fffbeb;
+            --warning-text: #92400e;
+            --warning-border: #fde68a;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.06);
         }
-        .container { 
-            max-width: 800px; 
-            margin: 20px auto; 
-            padding: 25px; 
-            background-color: #ffffff; 
-            border-radius: 8px; 
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); 
+
+        * {
+            box-sizing: border-box;
         }
-        h1 { 
-            color: #2c3e50; 
-            text-align: center; 
-            border-bottom: 2px solid #3498db; 
-            padding-bottom: 10px; 
-            margin-bottom: 30px;
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 24px 16px 48px;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
         }
-        h2 { 
-            color: #2c3e50; 
-            text-align: left; 
-            border-bottom: 1px solid #eee; 
-            padding-bottom: 8px; 
-            margin-top: 30px; 
-            margin-bottom: 15px; 
-            font-size: 1.3em;
+
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 32px;
+            background-color: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-color);
         }
-        .control-group { margin-bottom: 20px; }
-        label { 
-            font-weight: bold; 
-            color: #555; 
-            display: block; 
-            margin-bottom: 5px;
-        }
-        input[type="text"] { 
-            width: 100%; 
-            padding: 10px; 
-            border: 1px solid #ccc; 
-            border-radius: 4px; 
-            font-size: 14px;
-        }
-        button { 
-            display: inline-block; 
-            padding: 12px 20px; 
-            background-color: #3498db; 
-            color: white; 
-            border: none; 
-            border-radius: 4px; 
-            font-size: 16px; 
-            cursor: pointer; 
-            transition: background-color 0.3s; 
-            margin-right: 10px; 
-        }
-        button:hover:not(:disabled) { background-color: #2980b9; }
-        button:disabled { 
-            background-color: #bdc3c7; 
-            cursor: not-allowed; 
-            opacity: 0.6;
-        }
-        .drop-zone {
-            border: 2px dashed #3498db;
-            border-radius: 8px;
-            padding: 40px;
+
+        header {
             text-align: center;
-            color: #888;
-            font-size: 1.2em;
-            transition: all 0.3s;
-            cursor: pointer;
+            margin-bottom: 28px;
         }
-        .drop-zone.dragover { 
-            background-color: #eaf5ff; 
-            border-color: #2980b9; 
+
+        h1 {
+            color: var(--text-primary);
+            margin: 0 0 8px;
+            font-size: 1.75rem;
+            letter-spacing: -0.02em;
         }
-        #resetDropZone { 
-            padding: 30px; 
-            font-size: 1.1em; 
-            margin-top: 15px; 
+
+        .subtitle {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
         }
-        #fileBrowseButton { 
-            margin-top: 15px; 
-            background-color: #95a5a6; 
-        }
-        #resetButton { 
-            margin-bottom: 15px; 
-            background-color: #e74c3c; 
-        }
-        #resetButton:hover:not(:disabled) { background-color: #c0392b; }
-        #status { 
-            margin-top: 20px; 
-            text-align: center; 
-            font-weight: bold; 
-            font-size: 1.1em; 
-            min-height: 1.5em; 
-            padding: 10px;
-            border-radius: 4px;
-        }
-        #status.success { background-color: #d4edda; color: #155724; }
-        #status.error { background-color: #f8d7da; color: #721c24; }
-        #status.info { background-color: #d1ecf1; color: #0c5460; }
-        #status.warning { background-color: #fff3cd; color: #856404; }
-        .hidden { display: none !important; }
-        #authorSelectionContainer { 
-            display: none; 
-            border: 1px solid #ddd; 
-            padding: 20px; 
-            border-radius: 5px; 
-            background-color: #fafafa;
-        }
-        .author-controls {
-            margin-bottom: 15px;
-            padding: 10px;
-            background-color: #f0f0f0;
-            border-radius: 4px;
-            display: flex;
-            justify-content: space-between;
+
+        .privacy-badge {
+            display: inline-flex;
             align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid var(--success-border);
+            font-size: 0.82rem;
+            font-weight: 500;
         }
-        .author-count {
-            font-size: 0.9em;
-            color: #666;
-        }
-        .selection-buttons {
+
+        h2 {
+            color: var(--text-primary);
+            margin: 0 0 12px;
+            font-size: 1.15rem;
             display: flex;
-            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
-        .selection-buttons button {
-            padding: 8px 15px;
-            font-size: 14px;
-            background-color: #95a5a6;
-        }
-        .selection-buttons button:hover:not(:disabled) {
-            background-color: #7f8c8d;
-        }
-        #authorList { 
-            list-style-type: none; 
-            padding: 0; 
-            margin: 15px 0; 
-            max-height: 300px;
-            overflow-y: auto;
-            border: 1px solid #e0e0e0;
-            border-radius: 4px;
-        }
-        #authorList li { 
-            padding: 10px 15px;
-            border-bottom: 1px solid #f0f0f0;
-            transition: background-color 0.2s;
-        }
-        #authorList li:hover {
-            background-color: #f8f9fa;
-        }
-        #authorList li:last-child {
-            border-bottom: none;
-        }
-        #authorList label { 
-            margin-left: 8px; 
-            font-weight: normal; 
-            display: inline; 
+
+        .drop-zone {
+            border: 2px dashed var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 42px 24px;
+            text-align: center;
+            color: var(--text-secondary);
+            background-color: var(--bg-subtle);
+            transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
             cursor: pointer;
-            user-select: none;
+            outline: none;
         }
-        #authorList input[type="checkbox"] {
+
+        .drop-zone:hover,
+        .drop-zone:focus-visible {
+            border-color: var(--primary);
+            background-color: var(--primary-soft);
+        }
+
+        .drop-zone.dragover {
+            border-color: var(--primary);
+            background-color: var(--primary-soft);
+            transform: scale(1.005);
+        }
+
+        .drop-zone-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .drop-zone-hint {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        #resetDropZone {
+            padding: 20px;
+            margin-top: 24px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: 1px solid transparent;
             cursor: pointer;
-            width: 16px;
-            height: 16px;
-            vertical-align: middle;
+            transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+            font-family: inherit;
         }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: #ffffff;
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: var(--bg-hover);
+        }
+
+        .btn-danger {
+            background-color: #ffffff;
+            color: var(--danger);
+            border-color: #fecaca;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: var(--error-bg);
+            border-color: var(--danger);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        #status {
+            margin-top: 18px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            font-size: 0.94rem;
+            font-weight: 500;
+            border: 1px solid transparent;
+            display: none;
+            word-break: break-word;
+        }
+
+        #status.visible {
+            display: block;
+        }
+
+        #status.success {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            border-color: var(--success-border);
+        }
+
+        #status.error {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            border-color: var(--error-border);
+        }
+
+        #status.info {
+            background-color: var(--info-bg);
+            color: var(--info-text);
+            border-color: var(--info-border);
+        }
+
+        #status.warning {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border-color: var(--warning-border);
+        }
+
         .progress-bar {
             width: 100%;
             height: 6px;
-            background-color: #e0e0e0;
-            border-radius: 3px;
+            background-color: var(--border-color);
+            border-radius: 999px;
             overflow: hidden;
-            margin-top: 10px;
+            margin-top: 12px;
             display: none;
         }
+
         .progress-fill {
             height: 100%;
-            background-color: #3498db;
+            background-color: var(--primary);
             width: 0%;
-            transition: width 0.3s;
+            transition: width 0.25s ease;
         }
-        hr {
-            border: none;
-            border-top: 1px solid #e0e0e0;
-            margin: 20px 0;
+
+        .hidden {
+            display: none !important;
         }
+
+        #authorSelectionContainer {
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .file-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .file-meta strong {
+            color: var(--text-primary);
+        }
+
+        .author-controls {
+            margin-bottom: 12px;
+            padding: 10px 12px;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .author-count {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .selection-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        #authorList {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background-color: #ffffff;
+        }
+
+        #authorList:empty {
+            display: none;
+        }
+
+        #authorList li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.15s;
+        }
+
+        #authorList li:hover {
+            background-color: var(--bg-hover);
+        }
+
+        #authorList li:last-child {
+            border-bottom: none;
+        }
+
+        .author-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        #authorList input[type="checkbox"] {
+            cursor: pointer;
+            width: 17px;
+            height: 17px;
+            accent-color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        #authorList label {
+            margin: 0;
+            font-weight: 500;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+            word-break: break-word;
+            flex: 1;
+        }
+
+        .author-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            background-color: var(--bg-hover);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .badge-count {
+            background-color: var(--primary-soft);
+            color: var(--primary);
+            border-color: var(--info-border);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .form-grid .control-group {
+            margin-bottom: 0;
+        }
+
+        .field-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .field-hint {
+            display: block;
+            margin-top: 4px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            color: var(--text-primary);
+            background-color: #ffffff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .options-box {
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-option input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .initials-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-left: 24px;
+        }
+
+        .initials-row input[type="text"] {
+            width: 140px;
+            padding: 6px 10px;
+            font-size: 0.88rem;
+        }
+
         .button-group {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
+        }
+
+        .button-group .btn-primary {
+            flex: 1;
+            min-width: 220px;
+            padding: 12px 20px;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 16px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            #authorList li {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .author-badges {
+                justify-content: flex-start;
+                padding-left: 27px;
+            }
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/pizzip@3.1.5/dist/pizzip.min.js"></script>
@@ -215,429 +524,732 @@
 </script>
 </head>
 <body>
-    <div class="container">
-        <h1>Word Author Name Replacer</h1>
-
-        <div id="uploadSection">
-            <div id="fileDropZone" class="drop-zone">
-                拖放 .docx 文件到這裡
-                <br>或
-                <input type="file" id="wordFile" accept=".docx" class="hidden">
-                <button id="fileBrowseButton" onclick="document.getElementById('wordFile').click();">選擇文件</button>
+    <main class="container">
+        <header>
+            <h1>Word Author Name Replacer</h1>
+            <p class="subtitle">批次替換 .docx 文件中的追蹤修訂、註解、頁首頁尾與文件屬性作者名稱</p>
+            <div class="privacy-badge" aria-label="隱私保護說明">
+                100% 本機瀏覽器處理，檔案不會上傳至任何伺服器
             </div>
-        </div>
+        </header>
 
-        <div id="status"></div>
-        <div class="progress-bar" id="progressBar">
+        <section id="uploadSection">
+            <div id="fileDropZone" class="drop-zone" role="button" tabindex="0" aria-label="拖放或點擊選擇 .docx 文件">
+                <div class="drop-zone-title">拖放 .docx 文件到這裡</div>
+                <div class="drop-zone-hint">或點擊此區域選擇檔案（支援修訂紀錄、註解、頁首/頁尾、人員清單與文件屬性）</div>
+                <input type="file" id="wordFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+                <button id="fileBrowseButton" type="button" class="btn btn-primary">選擇文件</button>
+            </div>
+        </section>
+
+        <div id="status" role="status" aria-live="polite"></div>
+        <div class="progress-bar" id="progressBar" aria-hidden="true">
             <div class="progress-fill" id="progressFill"></div>
         </div>
 
-        <div id="authorSelectionContainer">
+        <section id="authorSelectionContainer" class="hidden">
+            <div class="file-meta" id="fileMeta"></div>
+
             <h2>偵測到的作者</h2>
-            
+
             <div class="author-controls">
                 <span class="author-count" id="authorCount"></span>
                 <div class="selection-buttons">
-                    <button id="selectAllBtn" type="button">全選</button>
-                    <button id="deselectAllBtn" type="button">取消全選</button>
+                    <button id="selectAllBtn" type="button" class="btn btn-secondary btn-sm">全選</button>
+                    <button id="deselectAllBtn" type="button" class="btn btn-secondary btn-sm">取消全選</button>
                 </div>
             </div>
 
             <ul id="authorList"></ul>
 
-            <hr>
+            <div class="form-grid">
+                <div class="control-group">
+                    <label class="field-label" for="newAuthor">替換為新作者名稱：</label>
+                    <input type="text" id="newAuthor" value="Chinese Taipei" placeholder="輸入新的作者名稱">
+                </div>
 
-            <div class="control-group">
-                <label for="newAuthor">替換為新作者名稱：</label>
-                <input type="text" id="newAuthor" value="Chinese Taipei" placeholder="輸入新的作者名稱">
+                <div class="control-group">
+                    <label class="field-label" for="fileSuffix">修改後文件的後綴：</label>
+                    <input type="text" id="fileSuffix" value="_modified_author" placeholder="例如：_modified">
+                    <span class="field-hint" id="outputPreview"></span>
+                </div>
             </div>
 
-            <div class="control-group">
-                <label for="fileSuffix">修改後文件的後綴：</label>
-                <input type="text" id="fileSuffix" value="_modified_author" placeholder="例如：_modified">
+            <div class="options-box">
+                <label class="checkbox-option">
+                    <input type="checkbox" id="replaceCoreProps" checked>
+                    <span>同時替換文件屬性（建立者 <code>dc:creator</code> 與最後修改者 <code>cp:lastModifiedBy</code>）</span>
+                </label>
+                <label class="checkbox-option">
+                    <input type="checkbox" id="updateInitials" checked>
+                    <span>同步更新註解縮寫（<code>w:initials</code>）</span>
+                </label>
+                <div class="initials-row" id="initialsRow">
+                    <label for="newInitials" class="field-hint" style="margin:0;">註解縮寫：</label>
+                    <input type="text" id="newInitials" value="CT" maxlength="10" placeholder="例如：CT">
+                </div>
             </div>
 
             <div class="button-group">
-                <button id="processButton">替換作者並生成新文件</button>
+                <button id="processButton" type="button" class="btn btn-primary" disabled>替換作者並生成新文件</button>
             </div>
 
-            <div id="resetDropZone" class="drop-zone">
-                <button id="resetButton">處理另一個文件</button>
-                <br>或拖放新文件到這裡
+            <div id="resetDropZone" class="drop-zone" role="button" tabindex="0" aria-label="處理另一個文件或拖放新文件">
+                <button id="resetButton" type="button" class="btn btn-danger btn-sm">清除並處理另一個文件</button>
+                <div class="drop-zone-hint" style="margin: 8px 0 0;">或直接拖放新的 .docx 文件到這裡</div>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <script>
-        // State management
-        const state = {
-            docxZip: null,
-            originalFileName: '',
-            detectedAuthors: new Set()
-        };
+        (() => {
+            'use strict';
 
-        // DOM elements
-        const elements = {
-            dropZone: document.getElementById('fileDropZone'),
-            fileInput: document.getElementById('wordFile'),
-            statusDiv: document.getElementById('status'),
-            resetDropZone: document.getElementById('resetDropZone'),
-            uploadSection: document.getElementById('uploadSection'),
-            authorSelectionContainer: document.getElementById('authorSelectionContainer'),
-            authorList: document.getElementById('authorList'),
-            authorCount: document.getElementById('authorCount'),
-            processButton: document.getElementById('processButton'),
-            selectAllBtn: document.getElementById('selectAllBtn'),
-            deselectAllBtn: document.getElementById('deselectAllBtn'),
-            newAuthorInput: document.getElementById('newAuthor'),
-            fileSuffixInput: document.getElementById('fileSuffix'),
-            progressBar: document.getElementById('progressBar'),
-            progressFill: document.getElementById('progressFill')
-        };
+            const DEFAULTS = {
+                NEW_AUTHOR: 'Chinese Taipei',
+                FILE_SUFFIX: '_modified_author',
+                DOCX_MIME: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                REVOKE_URL_DELAY_MS: 10000
+            };
 
-        // Configuration
-        const CONFIG = {
-            FILES_TO_SCAN: [
-                "word/document.xml",
-                "word/comments.xml",
-                "word/footnotes.xml",
-                "word/endnotes.xml",
-                "word/settings.xml"
-            ]
-        };
+            const XML_NS = {
+                W: 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+                W15: 'http://schemas.microsoft.com/office/word/2012/wordml',
+                DC: 'http://purl.org/dc/elements/1.1/',
+                CP: 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
+            };
 
-        // Utility functions
-        const utils = {
-            escapeHtml(text) {
-                const div = document.createElement('div');
-                div.textContent = text;
-                return div.innerHTML;
-            },
+            const CATEGORY_LABELS = {
+                revisions: '修訂',
+                comments: '註解',
+                people: '人員清單',
+                properties: '文件屬性'
+            };
 
-            sanitizeId(text) {
-                return text.replace(/[^a-zA-Z0-9]/g, '_');
-            },
+            // Immutable original buffer prevents cumulative corruption across repeated exports
+            const state = {
+                originalArrayBuffer: null,
+                originalFileName: '',
+                originalFileSize: 0,
+                scannedFileCount: 0,
+                authorStats: new Map(), // authorName -> { count: number, categories: Set<string> }
+                initialsEditedManually: false
+            };
 
-            sanitizeFilename(filename) {
-                return filename.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_');
-            },
+            const elements = {
+                dropZone: document.getElementById('fileDropZone'),
+                fileBrowseButton: document.getElementById('fileBrowseButton'),
+                fileInput: document.getElementById('wordFile'),
+                statusDiv: document.getElementById('status'),
+                resetDropZone: document.getElementById('resetDropZone'),
+                resetButton: document.getElementById('resetButton'),
+                uploadSection: document.getElementById('uploadSection'),
+                authorSelectionContainer: document.getElementById('authorSelectionContainer'),
+                fileMeta: document.getElementById('fileMeta'),
+                authorList: document.getElementById('authorList'),
+                authorCount: document.getElementById('authorCount'),
+                processButton: document.getElementById('processButton'),
+                selectAllBtn: document.getElementById('selectAllBtn'),
+                deselectAllBtn: document.getElementById('deselectAllBtn'),
+                newAuthorInput: document.getElementById('newAuthor'),
+                fileSuffixInput: document.getElementById('fileSuffix'),
+                outputPreview: document.getElementById('outputPreview'),
+                replaceCoreProps: document.getElementById('replaceCoreProps'),
+                updateInitials: document.getElementById('updateInitials'),
+                initialsRow: document.getElementById('initialsRow'),
+                newInitialsInput: document.getElementById('newInitials'),
+                progressBar: document.getElementById('progressBar'),
+                progressFill: document.getElementById('progressFill')
+            };
 
-            showStatus(message, type = 'info') {
-                elements.statusDiv.innerHTML = message;
-                elements.statusDiv.className = type;
-            },
+            const utils = {
+                sanitizeFilename(filename) {
+                    return filename.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_');
+                },
 
-            showProgress(show = true) {
-                elements.progressBar.style.display = show ? 'block' : 'none';
-                if (!show) elements.progressFill.style.width = '0%';
-            },
+                formatFileSize(bytes) {
+                    if (bytes < 1024) return `${bytes} B`;
+                    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+                    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+                },
 
-            updateProgress(percent) {
-                elements.progressFill.style.width = `${percent}%`;
-            }
-        };
-
-        // Drop zone handlers
-        function setupDropZone(element, onDrop) {
-            element.addEventListener('dragover', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                element.classList.add('dragover');
-            });
-
-            element.addEventListener('dragleave', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                element.classList.remove('dragover');
-            });
-
-            element.addEventListener('drop', e => {
-                e.preventDefault();
-                e.stopPropagation();
-                element.classList.remove('dragover');
-                if (e.dataTransfer.files.length) {
-                    onDrop(e.dataTransfer.files[0]);
-                }
-            });
-        }
-
-        // File handling
-        async function handleFile(file) {
-            if (!file || !file.name.endsWith('.docx')) {
-                utils.showStatus('錯誤：請上傳 .docx 文件', 'error');
-                return;
-            }
-
-            if (typeof PizZip === 'undefined') {
-                utils.showStatus('錯誤：無法載入核心程式庫 PizZip<br>請檢查您的網路連線', 'error');
-                return;
-            }
-
-            state.originalFileName = file.name;
-            elements.uploadSection.style.display = 'none';
-            utils.showStatus('分析中，請稍候...', 'info');
-            utils.showProgress(true);
-
-            try {
-                const arrayBuffer = await readFileAsArrayBuffer(file);
-                utils.updateProgress(30);
-                
-                await analyzeDocument(arrayBuffer);
-                utils.updateProgress(100);
-                
-            } catch (error) {
-                console.error('File processing error:', error);
-                utils.showStatus(`處理文件時發生錯誤：${utils.escapeHtml(error.message)}`, 'error');
-                resetUI();
-            } finally {
-                setTimeout(() => utils.showProgress(false), 500);
-            }
-        }
-
-        function readFileAsArrayBuffer(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = e => resolve(e.target.result);
-                reader.onerror = () => reject(new Error('文件讀取失敗'));
-                reader.readAsArrayBuffer(file);
-            });
-        }
-
-        async function analyzeDocument(arrayBuffer) {
-            state.docxZip = new PizZip(arrayBuffer);
-            state.detectedAuthors.clear();
-            
-            const parser = new DOMParser();
-
-            CONFIG.FILES_TO_SCAN.forEach(fileName => {
-                const xmlFile = state.docxZip.file(fileName);
-                if (!xmlFile) return;
-
-                try {
-                    const xmlText = xmlFile.asText();
-                    const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-                    
-                    // Check for parsing errors
-                    const parserError = xmlDoc.querySelector('parsererror');
-                    if (parserError) {
-                        console.warn(`XML parsing warning in ${fileName}:`, parserError.textContent);
-                        return;
+                deriveInitials(name) {
+                    const trimmed = name.trim();
+                    if (!trimmed) return '';
+                    const words = trimmed.split(/\s+/).filter(Boolean);
+                    if (words.length >= 2) {
+                        return words.slice(0, 3).map(w => Array.from(w)[0].toUpperCase()).join('');
                     }
+                    return Array.from(trimmed).slice(0, 2).join('').toUpperCase();
+                },
 
-                    // More efficient: query for elements with w:author attribute
-                    const elementsWithAuthor = xmlDoc.querySelectorAll('[w\\:author]');
-                    elementsWithAuthor.forEach(elem => {
-                        const author = elem.getAttribute('w:author');
-                        if (author && author.trim()) {
-                            state.detectedAuthors.add(author.trim());
-                        }
-                    });
-                } catch (error) {
-                    console.warn(`Error processing ${fileName}:`, error);
+                getOutputFileName(originalName, suffix) {
+                    const base = originalName.replace(/\.docx$/i, '');
+                    const cleanSuffix = utils.sanitizeFilename(suffix);
+                    return `${base}${cleanSuffix}.docx`;
+                },
+
+                showStatus(message, type = 'info') {
+                    elements.statusDiv.textContent = message;
+                    elements.statusDiv.className = message ? `visible ${type}` : '';
+                },
+
+                clearStatus() {
+                    elements.statusDiv.textContent = '';
+                    elements.statusDiv.className = '';
+                },
+
+                showProgress(show = true) {
+                    elements.progressBar.style.display = show ? 'block' : 'none';
+                    if (!show) elements.progressFill.style.width = '0%';
+                },
+
+                updateProgress(percent) {
+                    elements.progressFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+                },
+
+                preserveXmlDeclaration(originalText, serializedText) {
+                    const declMatch = originalText.match(/^<\?xml[^?]*\?>\s*/);
+                    if (declMatch && !serializedText.startsWith('<?xml')) {
+                        return declMatch[0] + serializedText;
+                    }
+                    return serializedText;
                 }
-            });
+            };
 
-            displayAuthors();
-        }
-
-        function displayAuthors() {
-            elements.authorList.innerHTML = '';
-            elements.authorSelectionContainer.style.display = 'block';
-
-            if (state.detectedAuthors.size === 0) {
-                utils.showStatus(`<strong>${utils.escapeHtml(state.originalFileName)}</strong> 分析完成：未找到作者資訊`, 'warning');
-                elements.processButton.disabled = true;
-                elements.authorCount.textContent = '未偵測到作者';
-                return;
+            function getTargetXmlPaths(zip) {
+                const paths = [];
+                Object.keys(zip.files).forEach(path => {
+                    const entry = zip.files[path];
+                    if (entry.dir) return;
+                    if (/^word\/.*\.xml$/i.test(path) || /^docProps\/core\.xml$/i.test(path)) {
+                        paths.push(path);
+                    }
+                });
+                return paths;
             }
 
-            // Sort authors alphabetically
-            const sortedAuthors = Array.from(state.detectedAuthors).sort();
-
-            sortedAuthors.forEach(author => {
-                const li = document.createElement('li');
-                const safeId = utils.sanitizeId(author);
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.className = 'author-checkbox';
-                checkbox.value = author;
-                checkbox.id = `author-${safeId}`;
-                checkbox.checked = true;
-
-                const label = document.createElement('label');
-                label.htmlFor = `author-${safeId}`;
-                label.textContent = ` ${author}`;
-
-                li.appendChild(checkbox);
-                li.appendChild(label);
-                elements.authorList.appendChild(li);
-            });
-
-            elements.authorCount.textContent = `共 ${state.detectedAuthors.size} 位作者`;
-            utils.showStatus(`<strong>${utils.escapeHtml(state.originalFileName)}</strong> 分析完成！找到 ${state.detectedAuthors.size} 位作者`, 'success');
-            elements.processButton.disabled = false;
-        }
-
-        // Author selection handlers
-        function selectAllAuthors() {
-            document.querySelectorAll('.author-checkbox').forEach(cb => cb.checked = true);
-        }
-
-        function deselectAllAuthors() {
-            document.querySelectorAll('.author-checkbox').forEach(cb => cb.checked = false);
-        }
-
-        // Document processing
-        async function processModifications() {
-            const newAuthor = elements.newAuthorInput.value.trim();
-            const fileSuffix = elements.fileSuffixInput.value;
-            const checkedBoxes = Array.from(document.querySelectorAll('.author-checkbox:checked'));
-            const authorsToReplace = new Set(checkedBoxes.map(cb => cb.value));
-
-            // Validation
-            if (authorsToReplace.size === 0) {
-                utils.showStatus('請至少勾選一位要替換的作者！', 'warning');
-                return;
+            function classifyXmlPath(path, elemLocalName) {
+                if (/^docProps\/core\.xml$/i.test(path)) return 'properties';
+                if (/^word\/people\.xml$/i.test(path)) return 'people';
+                if (/comment/i.test(path) || elemLocalName === 'comment') return 'comments';
+                return 'revisions';
             }
 
-            if (!newAuthor) {
-                utils.showStatus('請輸入新的作者名稱！', 'warning');
-                elements.newAuthorInput.focus();
-                return;
+            function findAuthorAttributes(elem) {
+                const matched = [];
+                if (!elem.attributes) return matched;
+                for (let i = 0; i < elem.attributes.length; i++) {
+                    const attr = elem.attributes[i];
+                    if (attr.localName !== 'author') continue;
+                    const ns = attr.namespaceURI;
+                    if (!ns || ns === XML_NS.W || ns === XML_NS.W15 || attr.prefix === 'w' || attr.prefix === 'w15') {
+                        matched.push(attr);
+                    }
+                }
+                return matched;
             }
 
-            if (!state.docxZip) {
-                utils.showStatus('內部錯誤，請重新上傳文件', 'error');
-                return;
+            function isCoreAuthorElement(elem) {
+                const local = elem.localName;
+                const ns = elem.namespaceURI;
+                if (local === 'creator' && (!ns || ns === XML_NS.DC)) return true;
+                if (local === 'lastModifiedBy' && (!ns || ns === XML_NS.CP)) return true;
+                return false;
             }
 
-            elements.processButton.disabled = true;
-            elements.processButton.textContent = '處理中...';
-            utils.showStatus('正在替換作者資訊...', 'info');
-            utils.showProgress(true);
+            function recordAuthor(authorName, category) {
+                const trimmed = authorName.trim();
+                if (!trimmed) return;
+                if (!state.authorStats.has(trimmed)) {
+                    state.authorStats.set(trimmed, { count: 0, categories: new Set() });
+                }
+                const entry = state.authorStats.get(trimmed);
+                entry.count += 1;
+                entry.categories.add(category);
+            }
 
-            try {
-                await replaceAuthors(authorsToReplace, newAuthor);
-                utils.updateProgress(80);
+            function readFileAsArrayBuffer(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve(e.target.result);
+                    reader.onerror = () => reject(new Error('文件讀取失敗'));
+                    reader.readAsArrayBuffer(file);
+                });
+            }
 
-                await generateAndDownload(fileSuffix);
-                utils.updateProgress(100);
+            function analyzeDocument(arrayBuffer) {
+                const zip = new PizZip(arrayBuffer);
+                const xmlPaths = getTargetXmlPaths(zip);
 
-                utils.showStatus(
-                    `<strong>${utils.escapeHtml(state.originalFileName)}</strong> 修改成功！已替換 ${authorsToReplace.size} 位作者的資訊`,
-                    'success'
+                if (!zip.file('word/document.xml')) {
+                    throw new Error('無效的 .docx 文件（找不到 word/document.xml）');
+                }
+
+                state.authorStats.clear();
+                state.scannedFileCount = xmlPaths.length;
+
+                const parser = new DOMParser();
+
+                xmlPaths.forEach(fileName => {
+                    const xmlFile = zip.file(fileName);
+                    if (!xmlFile) return;
+
+                    try {
+                        const xmlText = xmlFile.asText();
+                        const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+                        if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+                            console.warn(`XML parsing warning in ${fileName}`);
+                            return;
+                        }
+
+                        const allElements = xmlDoc.getElementsByTagName('*');
+                        const isCore = /^docProps\/core\.xml$/i.test(fileName);
+
+                        for (let i = 0; i < allElements.length; i++) {
+                            const elem = allElements[i];
+
+                            if (isCore) {
+                                if (isCoreAuthorElement(elem)) {
+                                    recordAuthor(elem.textContent || '', 'properties');
+                                }
+                                continue;
+                            }
+
+                            const authorAttrs = findAuthorAttributes(elem);
+                            for (let j = 0; j < authorAttrs.length; j++) {
+                                const category = classifyXmlPath(fileName, elem.localName);
+                                recordAuthor(authorAttrs[j].value || '', category);
+                            }
+                        }
+                    } catch (error) {
+                        console.warn(`Error processing ${fileName}:`, error);
+                    }
+                });
+            }
+
+            function replaceAuthorsInBuffer(arrayBuffer, options) {
+                const { authorsToReplace, newAuthor, replaceCoreProps, updateInitials, newInitials } = options;
+                const zip = new PizZip(arrayBuffer);
+                const xmlPaths = getTargetXmlPaths(zip);
+                const parser = new DOMParser();
+                const serializer = new XMLSerializer();
+
+                let totalReplaced = 0;
+                let modifiedFiles = 0;
+
+                xmlPaths.forEach(fileName => {
+                    const isCore = /^docProps\/core\.xml$/i.test(fileName);
+                    if (isCore && !replaceCoreProps) return;
+
+                    const xmlFile = zip.file(fileName);
+                    if (!xmlFile) return;
+
+                    try {
+                        const xmlText = xmlFile.asText();
+                        const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+                        if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+                            console.warn(`Skipping ${fileName} due to XML parsing error`);
+                            return;
+                        }
+
+                        let fileModified = false;
+                        const allElements = xmlDoc.getElementsByTagName('*');
+
+                        for (let i = 0; i < allElements.length; i++) {
+                            const elem = allElements[i];
+
+                            if (isCore) {
+                                if (isCoreAuthorElement(elem)) {
+                                    const current = (elem.textContent || '').trim();
+                                    if (current && authorsToReplace.has(current)) {
+                                        elem.textContent = newAuthor;
+                                        fileModified = true;
+                                        totalReplaced += 1;
+                                    }
+                                }
+                                continue;
+                            }
+
+                            const authorAttrs = findAuthorAttributes(elem);
+                            let elemAuthorReplaced = false;
+
+                            for (let j = 0; j < authorAttrs.length; j++) {
+                                const attr = authorAttrs[j];
+                                const current = (attr.value || '').trim();
+                                if (current && authorsToReplace.has(current)) {
+                                    attr.value = newAuthor;
+                                    fileModified = true;
+                                    elemAuthorReplaced = true;
+                                    totalReplaced += 1;
+                                }
+                            }
+
+                            if (elemAuthorReplaced && updateInitials && elem.localName === 'comment') {
+                                if (elem.hasAttributeNS(XML_NS.W, 'initials')) {
+                                    elem.setAttributeNS(XML_NS.W, 'w:initials', newInitials);
+                                } else if (elem.hasAttribute('w:initials')) {
+                                    elem.setAttribute('w:initials', newInitials);
+                                }
+                            }
+                        }
+
+                        if (fileModified) {
+                            const serialized = utils.preserveXmlDeclaration(
+                                xmlText,
+                                serializer.serializeToString(xmlDoc)
+                            );
+                            zip.file(fileName, serialized);
+                            modifiedFiles += 1;
+                        }
+                    } catch (error) {
+                        console.warn(`Error modifying ${fileName}:`, error);
+                    }
+                });
+
+                const blob = zip.generate({
+                    type: 'blob',
+                    mimeType: DEFAULTS.DOCX_MIME,
+                    compression: 'DEFLATE'
+                });
+
+                return { blob, totalReplaced, modifiedFiles };
+            }
+
+            function renderFileMeta() {
+                elements.fileMeta.textContent = '';
+
+                const left = document.createElement('span');
+                const strong = document.createElement('strong');
+                strong.textContent = state.originalFileName;
+                left.append('檔案：', strong);
+
+                const right = document.createElement('span');
+                right.textContent = `${utils.formatFileSize(state.originalFileSize)} · 已掃描 ${state.scannedFileCount} 個 XML 部件`;
+
+                elements.fileMeta.append(left, right);
+            }
+
+            function updateOutputPreview() {
+                if (!state.originalFileName) {
+                    elements.outputPreview.textContent = '';
+                    return;
+                }
+                const outName = utils.getOutputFileName(state.originalFileName, elements.fileSuffixInput.value);
+                elements.outputPreview.textContent = `輸出檔名：${outName}`;
+            }
+
+            function updateSelectionSummary() {
+                const total = state.authorStats.size;
+                const checked = elements.authorList.querySelectorAll('.author-checkbox:checked').length;
+                if (total === 0) {
+                    elements.authorCount.textContent = '未偵測到作者';
+                    elements.processButton.disabled = true;
+                } else {
+                    elements.authorCount.textContent = `已選取 ${checked} / ${total} 位作者`;
+                    elements.processButton.disabled = checked === 0;
+                }
+            }
+
+            function displayAuthors() {
+                elements.authorList.textContent = '';
+                elements.authorSelectionContainer.classList.remove('hidden');
+                renderFileMeta();
+                updateOutputPreview();
+
+                if (state.authorStats.size === 0) {
+                    utils.showStatus(`${state.originalFileName} 分析完成：未找到任何作者資訊`, 'warning');
+                    updateSelectionSummary();
+                    return;
+                }
+
+                const sortedAuthors = Array.from(state.authorStats.entries()).sort((a, b) =>
+                    a[0].localeCompare(b[0], 'zh-Hant')
                 );
 
-            } catch (error) {
-                console.error('Modification error:', error);
-                utils.showStatus(`生成新文件時發生錯誤：${utils.escapeHtml(error.message)}`, 'error');
-            } finally {
-                elements.processButton.disabled = false;
-                elements.processButton.textContent = '替換作者並生成新文件';
-                setTimeout(() => utils.showProgress(false), 500);
-            }
-        }
+                const fragment = document.createDocumentFragment();
 
-        async function replaceAuthors(authorsToReplace, newAuthor) {
-            const serializer = new XMLSerializer();
-            const parser = new DOMParser();
-            let totalReplaced = 0;
+                sortedAuthors.forEach(([author, info], index) => {
+                    const li = document.createElement('li');
+                    const checkboxId = `author-item-${index}`;
 
-            CONFIG.FILES_TO_SCAN.forEach(fileName => {
-                const xmlFile = state.docxZip.file(fileName);
-                if (!xmlFile) return;
+                    const left = document.createElement('div');
+                    left.className = 'author-item-left';
 
-                try {
-                    const xmlText = xmlFile.asText();
-                    const xmlDoc = parser.parseFromString(xmlText, "application/xml");
-                    
-                    const parserError = xmlDoc.querySelector('parsererror');
-                    if (parserError) {
-                        console.warn(`Skipping ${fileName} due to parsing error`);
-                        return;
-                    }
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'author-checkbox';
+                    checkbox.value = author;
+                    checkbox.id = checkboxId;
+                    checkbox.checked = true;
+                    checkbox.addEventListener('change', updateSelectionSummary);
 
-                    let modified = false;
-                    const elementsWithAuthor = xmlDoc.querySelectorAll('[w\\:author]');
-                    
-                    elementsWithAuthor.forEach(elem => {
-                        const currentAuthor = elem.getAttribute('w:author');
-                        if (currentAuthor && authorsToReplace.has(currentAuthor.trim())) {
-                            elem.setAttribute('w:author', newAuthor);
-                            modified = true;
-                            totalReplaced++;
-                        }
+                    const label = document.createElement('label');
+                    label.htmlFor = checkboxId;
+                    label.textContent = author;
+
+                    left.append(checkbox, label);
+
+                    const badges = document.createElement('div');
+                    badges.className = 'author-badges';
+
+                    info.categories.forEach(cat => {
+                        const catBadge = document.createElement('span');
+                        catBadge.className = 'badge';
+                        catBadge.textContent = CATEGORY_LABELS[cat] || cat;
+                        badges.appendChild(catBadge);
                     });
 
-                    if (modified) {
-                        state.docxZip.file(fileName, serializer.serializeToString(xmlDoc));
+                    const countBadge = document.createElement('span');
+                    countBadge.className = 'badge badge-count';
+                    countBadge.textContent = `${info.count} 處`;
+                    badges.appendChild(countBadge);
+
+                    li.append(left, badges);
+                    fragment.appendChild(li);
+                });
+
+                elements.authorList.appendChild(fragment);
+                updateSelectionSummary();
+
+                const totalOccurrences = Array.from(state.authorStats.values()).reduce((sum, v) => sum + v.count, 0);
+                utils.showStatus(
+                    `${state.originalFileName} 分析完成！找到 ${state.authorStats.size} 位作者（共 ${totalOccurrences} 處紀錄）`,
+                    'success'
+                );
+            }
+
+            async function handleFile(file) {
+                if (!file || !/\.docx$/i.test(file.name)) {
+                    utils.showStatus('錯誤：請上傳 .docx 格式的 Word 文件', 'error');
+                    return;
+                }
+
+                if (typeof PizZip === 'undefined') {
+                    utils.showStatus('錯誤：無法載入核心程式庫 PizZip，請檢查您的網路連線', 'error');
+                    return;
+                }
+
+                state.originalFileName = file.name;
+                state.originalFileSize = file.size;
+                elements.uploadSection.classList.add('hidden');
+                utils.showStatus('分析中，請稍候...', 'info');
+                utils.showProgress(true);
+                utils.updateProgress(15);
+
+                try {
+                    const arrayBuffer = await readFileAsArrayBuffer(file);
+                    utils.updateProgress(50);
+
+                    analyzeDocument(arrayBuffer);
+                    state.originalArrayBuffer = arrayBuffer;
+                    utils.updateProgress(100);
+
+                    displayAuthors();
+                } catch (error) {
+                    console.error('File processing error:', error);
+                    resetUI({ keepStatus: true });
+                    utils.showStatus(`處理文件時發生錯誤：${error.message}`, 'error');
+                } finally {
+                    setTimeout(() => utils.showProgress(false), 400);
+                }
+            }
+
+            function triggerDownload(blob, filename) {
+                const downloadUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = downloadUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), DEFAULTS.REVOKE_URL_DELAY_MS);
+            }
+
+            async function processModifications() {
+                const newAuthor = elements.newAuthorInput.value.trim();
+                const fileSuffix = elements.fileSuffixInput.value;
+                const checkedBoxes = Array.from(elements.authorList.querySelectorAll('.author-checkbox:checked'));
+                const authorsToReplace = new Set(checkedBoxes.map(cb => cb.value));
+
+                if (authorsToReplace.size === 0) {
+                    utils.showStatus('請至少勾選一位要替換的作者！', 'warning');
+                    return;
+                }
+
+                if (!newAuthor) {
+                    utils.showStatus('請輸入新的作者名稱！', 'warning');
+                    elements.newAuthorInput.focus();
+                    return;
+                }
+
+                if (!state.originalArrayBuffer) {
+                    utils.showStatus('內部錯誤：找不到原始文件資料，請重新上傳', 'error');
+                    return;
+                }
+
+                elements.processButton.disabled = true;
+                elements.processButton.textContent = '處理中...';
+                utils.showStatus('正在替換作者資訊並壓縮文件...', 'info');
+                utils.showProgress(true);
+                utils.updateProgress(25);
+
+                try {
+                    // Yield a frame so UI updates before synchronous zip/XML work
+                    await new Promise(resolve => requestAnimationFrame(resolve));
+
+                    const { blob, totalReplaced, modifiedFiles } = replaceAuthorsInBuffer(
+                        state.originalArrayBuffer,
+                        {
+                            authorsToReplace,
+                            newAuthor,
+                            replaceCoreProps: elements.replaceCoreProps.checked,
+                            updateInitials: elements.updateInitials.checked,
+                            newInitials: elements.newInitialsInput.value.trim()
+                        }
+                    );
+
+                    utils.updateProgress(85);
+
+                    const outputFileName = utils.getOutputFileName(state.originalFileName, fileSuffix);
+                    triggerDownload(blob, outputFileName);
+                    utils.updateProgress(100);
+
+                    if (totalReplaced === 0) {
+                        utils.showStatus('未替換任何項目（若僅勾選文件屬性作者，請確認已開啟「同時替換文件屬性」選項）', 'warning');
+                    } else {
+                        utils.showStatus(
+                            `修改成功！已替換 ${authorsToReplace.size} 位作者（共 ${totalReplaced} 處、${modifiedFiles} 個 XML 部件），並下載 ${outputFileName}`,
+                            'success'
+                        );
                     }
                 } catch (error) {
-                    console.warn(`Error modifying ${fileName}:`, error);
+                    console.error('Modification error:', error);
+                    utils.showStatus(`生成新文件時發生錯誤：${error.message}`, 'error');
+                } finally {
+                    elements.processButton.textContent = '替換作者並生成新文件';
+                    updateSelectionSummary();
+                    setTimeout(() => utils.showProgress(false), 400);
+                }
+            }
+
+            function resetUI({ keepStatus = false } = {}) {
+                state.originalArrayBuffer = null;
+                state.originalFileName = '';
+                state.originalFileSize = 0;
+                state.scannedFileCount = 0;
+                state.authorStats.clear();
+                state.initialsEditedManually = false;
+
+                elements.fileInput.value = '';
+                elements.uploadSection.classList.remove('hidden');
+                elements.authorSelectionContainer.classList.add('hidden');
+                elements.authorList.textContent = '';
+                elements.fileMeta.textContent = '';
+                elements.newAuthorInput.value = DEFAULTS.NEW_AUTHOR;
+                elements.fileSuffixInput.value = DEFAULTS.FILE_SUFFIX;
+                elements.newInitialsInput.value = utils.deriveInitials(DEFAULTS.NEW_AUTHOR);
+                elements.outputPreview.textContent = '';
+                elements.processButton.disabled = true;
+                elements.authorCount.textContent = '';
+
+                if (!keepStatus) {
+                    utils.clearStatus();
+                }
+                utils.showProgress(false);
+            }
+
+            function setupDropZone(element, onDrop, onClick) {
+                element.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    element.classList.add('dragover');
+                });
+
+                element.addEventListener('dragleave', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!element.contains(e.relatedTarget)) {
+                        element.classList.remove('dragover');
+                    }
+                });
+
+                element.addEventListener('drop', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    element.classList.remove('dragover');
+                    if (e.dataTransfer.files.length) {
+                        onDrop(e.dataTransfer.files[0]);
+                    }
+                });
+
+                if (onClick) {
+                    element.addEventListener('click', e => {
+                        if (e.target.closest('button')) return;
+                        onClick();
+                    });
+                    element.addEventListener('keydown', e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            onClick();
+                        }
+                    });
+                }
+            }
+
+            // Event bindings
+            setupDropZone(
+                elements.dropZone,
+                handleFile,
+                () => elements.fileInput.click()
+            );
+
+            setupDropZone(
+                elements.resetDropZone,
+                file => {
+                    resetUI();
+                    handleFile(file);
+                },
+                () => elements.fileInput.click()
+            );
+
+            elements.fileBrowseButton.addEventListener('click', () => elements.fileInput.click());
+
+            elements.fileInput.addEventListener('change', e => {
+                if (e.target.files.length) {
+                    handleFile(e.target.files[0]);
+                    e.target.value = '';
                 }
             });
 
-            console.log(`Total replacements made: ${totalReplaced}`);
-        }
-
-        async function generateAndDownload(fileSuffix) {
-            const outputBlob = state.docxZip.generate({
-                type: "blob",
-                mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            elements.selectAllBtn.addEventListener('click', () => {
+                elements.authorList.querySelectorAll('.author-checkbox').forEach(cb => { cb.checked = true; });
+                updateSelectionSummary();
             });
 
-            const downloadUrl = URL.createObjectURL(outputBlob);
-            const link = document.createElement('a');
-            const baseFilename = state.originalFileName.replace(/\.docx$/i, '');
-            const sanitizedSuffix = utils.sanitizeFilename(fileSuffix);
-            
-            link.href = downloadUrl;
-            link.download = `${baseFilename}${sanitizedSuffix}.docx`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            // Clean up object URL after a delay
-            setTimeout(() => URL.revokeObjectURL(downloadUrl), 100);
-        }
+            elements.deselectAllBtn.addEventListener('click', () => {
+                elements.authorList.querySelectorAll('.author-checkbox').forEach(cb => { cb.checked = false; });
+                updateSelectionSummary();
+            });
 
-        // UI reset
-        function resetUI() {
-            state.docxZip = null;
-            state.originalFileName = '';
-            state.detectedAuthors.clear();
-            
-            elements.fileInput.value = '';
-            elements.uploadSection.style.display = 'block';
-            elements.authorSelectionContainer.style.display = 'none';
-            elements.authorList.innerHTML = '';
-            elements.newAuthorInput.value = 'Chinese Taipei';
-            elements.fileSuffixInput.value = '_modified_author';
-            elements.processButton.disabled = true;
-            elements.authorCount.textContent = '';
-            
-            utils.showStatus('', 'info');
-            utils.showProgress(false);
-        }
+            elements.newAuthorInput.addEventListener('input', () => {
+                if (!state.initialsEditedManually) {
+                    elements.newInitialsInput.value = utils.deriveInitials(elements.newAuthorInput.value);
+                }
+            });
 
-        // Event listeners
-        setupDropZone(elements.dropZone, handleFile);
-        setupDropZone(elements.resetDropZone, file => {
-            resetUI();
-            handleFile(file);
-        });
+            elements.newInitialsInput.addEventListener('input', () => {
+                state.initialsEditedManually = true;
+            });
 
-        elements.fileInput.addEventListener('change', e => {
-            if (e.target.files.length) handleFile(e.target.files[0]);
-        });
+            elements.updateInitials.addEventListener('change', () => {
+                elements.initialsRow.classList.toggle('hidden', !elements.updateInitials.checked);
+            });
 
-        elements.processButton.addEventListener('click', processModifications);
-        elements.resetButton.addEventListener('click', resetUI);
-        elements.selectAllBtn.addEventListener('click', selectAllAuthors);
-        elements.deselectAllBtn.addEventListener('click', deselectAllAuthors);
-
-        // Initialize
-        console.log('Word Author Replacer initialized');
+            elements.fileSuffixInput.addEventListener('input', updateOutputPreview);
+            elements.processButton.addEventListener('click', processModifications);
+            elements.resetButton.addEventListener('click', () => resetUI());
+        })();
     </script>
 </body>
 </html>
