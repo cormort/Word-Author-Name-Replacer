@@ -578,7 +578,7 @@
             <div class="options-box">
                 <label class="checkbox-option">
                     <input type="checkbox" id="replaceCoreProps" checked>
-                    <span>同時替換文件屬性（建立者 <code>dc:creator</code> 與最後修改者 <code>cp:lastModifiedBy</code>）</span>
+                    <span>同時替換文件屬性（建立者 <code>dc:creator</code>、最後修改者 <code>cp:lastModifiedBy</code> 與主管 <code>Manager</code>）</span>
                 </label>
                 <label class="checkbox-option">
                     <input type="checkbox" id="updateInitials" checked>
@@ -619,10 +619,14 @@
                 CP: 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
             };
 
+            const PROPERTIES_PATH = /^docProps\/(core|app)\.xml$/i;
+            const TASKS_PATH = /^word\/documenttasks\//i;
+
             const CATEGORY_LABELS = {
                 revisions: '修訂',
                 comments: '註解',
                 people: '人員清單',
+                tasks: '指派工作',
                 properties: '文件屬性'
             };
 
@@ -632,6 +636,7 @@
                 originalFileName: '',
                 originalFileSize: 0,
                 scannedFileCount: 0,
+                failedParts: [],
                 authorStats: new Map(), // authorName -> { count: number, categories: Set<string> }
                 initialsEditedManually: false
             };
@@ -722,7 +727,7 @@
                 Object.keys(zip.files).forEach(path => {
                     const entry = zip.files[path];
                     if (entry.dir) return;
-                    if (/^word\/.*\.xml$/i.test(path) || /^docProps\/core\.xml$/i.test(path)) {
+                    if (/^word\/.*\.xml$/i.test(path) || PROPERTIES_PATH.test(path)) {
                         paths.push(path);
                     }
                 });
@@ -730,15 +735,22 @@
             }
 
             function classifyXmlPath(path, elemLocalName) {
-                if (/^docProps\/core\.xml$/i.test(path)) return 'properties';
+                if (PROPERTIES_PATH.test(path)) return 'properties';
                 if (/^word\/people\.xml$/i.test(path)) return 'people';
+                if (TASKS_PATH.test(path)) return 'tasks';
                 if (/comment/i.test(path) || elemLocalName === 'comment') return 'comments';
                 return 'revisions';
+            }
+
+            // Users in word/documenttasks/*.xml carry userId + userName + userProvider
+            function isTaskUser(elem) {
+                return /\/documenttasks$/.test(elem.namespaceURI || '') && elem.hasAttribute('userName');
             }
 
             function findAuthorAttributes(elem) {
                 const matched = [];
                 if (!elem.attributes) return matched;
+                if (isTaskUser(elem)) return [elem.getAttributeNode('userName')];
                 for (let i = 0; i < elem.attributes.length; i++) {
                     const attr = elem.attributes[i];
                     if (attr.localName !== 'author') continue;
@@ -755,6 +767,7 @@
                 const ns = elem.namespaceURI;
                 if (local === 'creator' && (!ns || ns === XML_NS.DC)) return true;
                 if (local === 'lastModifiedBy' && (!ns || ns === XML_NS.CP)) return true;
+                if (local === 'Manager') return true;
                 return false;
             }
 
@@ -788,6 +801,7 @@
 
                 state.authorStats.clear();
                 state.scannedFileCount = xmlPaths.length;
+                state.failedParts = [];
 
                 const parser = new DOMParser();
 
@@ -800,11 +814,12 @@
                         const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
                         if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
                             console.warn(`XML parsing warning in ${fileName}`);
+                            state.failedParts.push(fileName);
                             return;
                         }
 
                         const allElements = xmlDoc.getElementsByTagName('*');
-                        const isCore = /^docProps\/core\.xml$/i.test(fileName);
+                        const isCore = PROPERTIES_PATH.test(fileName);
 
                         for (let i = 0; i < allElements.length; i++) {
                             const elem = allElements[i];
@@ -824,7 +839,28 @@
                         }
                     } catch (error) {
                         console.warn(`Error processing ${fileName}:`, error);
+                        state.failedParts.push(fileName);
                     }
+                });
+            }
+
+            // Drops the account IDs (often an email) of replaced people and merges duplicate entries
+            function cleanReplacedPeople(replacedPeople, newAuthor) {
+                if (replacedPeople.length === 0) return;
+                const root = replacedPeople[0].parentNode;
+                replacedPeople.forEach(person => {
+                    Array.from(person.children)
+                        .filter(child => child.localName === 'presenceInfo')
+                        .forEach(child => child.remove());
+                });
+
+                const sameName = Array.from(root.children).filter(person =>
+                    person.localName === 'person' &&
+                    findAuthorAttributes(person).some(attr => attr.value.trim() === newAuthor)
+                );
+                const keep = sameName.find(person => !replacedPeople.includes(person)) || sameName[0];
+                replacedPeople.forEach(person => {
+                    if (person !== keep) person.remove();
                 });
             }
 
@@ -837,9 +873,10 @@
 
                 let totalReplaced = 0;
                 let modifiedFiles = 0;
+                const failedParts = [];
 
                 xmlPaths.forEach(fileName => {
-                    const isCore = /^docProps\/core\.xml$/i.test(fileName);
+                    const isCore = PROPERTIES_PATH.test(fileName);
                     if (isCore && !replaceCoreProps) return;
 
                     const xmlFile = zip.file(fileName);
@@ -850,10 +887,12 @@
                         const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
                         if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
                             console.warn(`Skipping ${fileName} due to XML parsing error`);
+                            failedParts.push(fileName);
                             return;
                         }
 
                         let fileModified = false;
+                        const replacedPeople = [];
                         const allElements = xmlDoc.getElementsByTagName('*');
 
                         for (let i = 0; i < allElements.length; i++) {
@@ -885,6 +924,16 @@
                                 }
                             }
 
+                            // These attributes are required by the schema, so overwrite rather than remove
+                            if (elemAuthorReplaced && isTaskUser(elem)) {
+                                elem.setAttribute('userId', newAuthor);
+                                elem.setAttribute('userProvider', 'None');
+                            }
+
+                            if (elemAuthorReplaced && elem.localName === 'person') {
+                                replacedPeople.push(elem);
+                            }
+
                             if (elemAuthorReplaced && updateInitials && elem.localName === 'comment') {
                                 if (elem.hasAttributeNS(XML_NS.W, 'initials')) {
                                     elem.setAttributeNS(XML_NS.W, 'w:initials', newInitials);
@@ -893,6 +942,8 @@
                                 }
                             }
                         }
+
+                        cleanReplacedPeople(replacedPeople, newAuthor);
 
                         if (fileModified) {
                             const serialized = utils.preserveXmlDeclaration(
@@ -904,6 +955,7 @@
                         }
                     } catch (error) {
                         console.warn(`Error modifying ${fileName}:`, error);
+                        failedParts.push(fileName);
                     }
                 });
 
@@ -913,7 +965,7 @@
                     compression: 'DEFLATE'
                 });
 
-                return { blob, totalReplaced, modifiedFiles };
+                return { blob, totalReplaced, modifiedFiles, failedParts };
             }
 
             function renderFileMeta() {
@@ -957,8 +1009,12 @@
                 renderFileMeta();
                 updateOutputPreview();
 
+                const failedNote = state.failedParts.length > 0
+                    ? `。注意：以下部件無法讀取，其中的作者未列出：${state.failedParts.join('、')}`
+                    : '';
+
                 if (state.authorStats.size === 0) {
-                    utils.showStatus(`${state.originalFileName} 分析完成：未找到任何作者資訊`, 'warning');
+                    utils.showStatus(`${state.originalFileName} 分析完成：未找到任何作者資訊${failedNote}`, 'warning');
                     updateSelectionSummary();
                     return;
                 }
@@ -1014,8 +1070,8 @@
 
                 const totalOccurrences = Array.from(state.authorStats.values()).reduce((sum, v) => sum + v.count, 0);
                 utils.showStatus(
-                    `${state.originalFileName} 分析完成！找到 ${state.authorStats.size} 位作者（共 ${totalOccurrences} 處紀錄）`,
-                    'success'
+                    `${state.originalFileName} 分析完成！找到 ${state.authorStats.size} 位作者（共 ${totalOccurrences} 處紀錄）${failedNote}`,
+                    failedNote ? 'warning' : 'success'
                 );
             }
 
@@ -1098,7 +1154,7 @@
                     // Yield a frame so UI updates before synchronous zip/XML work
                     await new Promise(resolve => requestAnimationFrame(resolve));
 
-                    const { blob, totalReplaced, modifiedFiles } = replaceAuthorsInBuffer(
+                    const { blob, totalReplaced, modifiedFiles, failedParts } = replaceAuthorsInBuffer(
                         state.originalArrayBuffer,
                         {
                             authorsToReplace,
@@ -1115,7 +1171,12 @@
                     triggerDownload(blob, outputFileName);
                     utils.updateProgress(100);
 
-                    if (totalReplaced === 0) {
+                    if (failedParts.length > 0) {
+                        utils.showStatus(
+                            `注意：已下載 ${outputFileName}（替換 ${totalReplaced} 處），但以下部件無法處理，可能仍含原作者名稱：${failedParts.join('、')}`,
+                            'warning'
+                        );
+                    } else if (totalReplaced === 0) {
                         utils.showStatus('未替換任何項目（若僅勾選文件屬性作者，請確認已開啟「同時替換文件屬性」選項）', 'warning');
                     } else {
                         utils.showStatus(
@@ -1138,6 +1199,7 @@
                 state.originalFileName = '';
                 state.originalFileSize = 0;
                 state.scannedFileCount = 0;
+                state.failedParts = [];
                 state.authorStats.clear();
                 state.initialsEditedManually = false;
 
@@ -1189,6 +1251,7 @@
                         onClick();
                     });
                     element.addEventListener('keydown', e => {
+                        if (e.target.closest('button')) return;
                         if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             onClick();
@@ -1206,10 +1269,7 @@
 
             setupDropZone(
                 elements.resetDropZone,
-                file => {
-                    resetUI();
-                    handleFile(file);
-                },
+                handleFile,
                 () => elements.fileInput.click()
             );
 
